@@ -92,7 +92,20 @@ async function run() {
       existing = JSON.parse(fs.readFileSync(DEALS_FILE, 'utf-8'));
     }
 
-    const newDrops = SCRAPED_CANDIDATES.map(processScrapedItem);
+    const existingKeys = new Set(
+      existing.map((d) => `${(d.title || '').trim().toLowerCase()}::${(d.merchant || '').trim().toLowerCase()}`)
+    );
+
+    const freshCandidates = SCRAPED_CANDIDATES.filter(
+      (item) => !existingKeys.has(`${item.title.trim().toLowerCase()}::${item.merchant.trim().toLowerCase()}`)
+    );
+
+    if (freshCandidates.length === 0) {
+      console.log('[Scraper] Catalog is already up to date — no new unique deals to ingest.');
+      return;
+    }
+
+    const newDrops = freshCandidates.map(processScrapedItem);
     console.log(`[Scraper] Ingested ${newDrops.length} verified 99¢ clearance drops.`);
 
     if (isDryRun) {
